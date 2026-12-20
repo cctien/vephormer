@@ -1,0 +1,16 @@
+cff-version: "1.2.0"
+message: "If you use this code, please cite the paper."
+type: "software"
+title: "Vephormer"
+authors: [{ family-names: "Tien", given-names: "Chih-chan" }]
+license: "MIT"
+repository-code: "https://github.com/cctien/vephormer"
+preferred-citation:
+  type: "conference-paper"
+  title: "Links Are Tokens as Nodes Are: Incidence-Graph Transformers with Editable Walk Encodings for Link Prediction"
+  authors:
+    [{ family-names: "Tien", given-names: "Chih-chan" }, { family-names: "Stevens", given-names: "Rick" }]
+  collection-title: "International Conference on Learning Representations"
+  conference: { name: "International Conference on Learning Representations" }
+  year: 2027
+  url: "https://openreview.net/forum?id=OX2wC9Lvrr"

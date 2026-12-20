@@ -1,0 +1,125 @@
+# The public sources every checkout can build its data from (`vephormer.data_sources.DataSources`): each
+# archive's URL, size and SHA-256, and the digest of every file built from it. A checkout whose site keeps
+# its own store of them (`vephormer.site.ArtifactSource`) reads that instead, held to the same digests.
+# Where a host moves, its URL here is the one edit.
+
+[heart]
+root = "dataset"
+
+[heart.archive]
+url = "https://zenodo.org/records/22184581/files/HeaRT.tar.gz"
+size = 880240878
+sha256 = "7b7042476319a353bdb6c50b5f402b89b9006a2fde2d1258b7adcbd1d22629ba"
+license = "CC-BY-4.0"
+
+[heart.artifacts]
+"heart_negatives/citeseer/test.safetensors" = { size = 457140, sha256 = "0cd9ca3e9eb2731d46b5de7e0863aa3a37a8254dc247e8fdda0352f3f5dbadd9" }
+"heart_negatives/citeseer/valid.safetensors" = { size = 228228, sha256 = "38dc653d7ca381befef5ed8809c740042a7e2d04f6e677c4261266982c599c25" }
+"heart_negatives/cora/test.safetensors" = { size = 529428, sha256 = "75524c4b16dba590a5ff0a5e77da5236e2800173d9ee46d61b9c8a19f8dbc060" }
+"heart_negatives/cora/valid.safetensors" = { size = 264372, sha256 = "1f099a0a2c3cf5dbbf47b96b9ae13af5dfad2d993ded5f82d67870b9c2668b54" }
+"heart_negatives/ogbl-citation2/test.safetensors" = { size = 173885120, sha256 = "b2059d713c904d3ab53ae0966d9e19788feb0027c6e31471dcf1645ff2bf722d" }
+"heart_negatives/ogbl-citation2/valid.safetensors" = { size = 173885120, sha256 = "9b064855f69ace972d10583045d0f92781a9e08457d2f8caf1780e835f8bd086" }
+"heart_negatives/ogbl-collab/test.safetensors" = { size = 93028976, sha256 = "547e47db8cc1a293e653f238ebf53113e13fc3e613fec669d63a234e1811d61b" }
+"heart_negatives/ogbl-collab/valid.safetensors" = { size = 120649024, sha256 = "a84af0280d13514bda06d29543119814b8e0ae8da32d7cb194c5e506cfecb8db" }
+"heart_negatives/ogbl-ddi/test.safetensors" = { size = 134023308, sha256 = "ed09217dde8050b53bb304962fd1df85e01923233c82bdcb3e93f5e7641539d1" }
+"heart_negatives/ogbl-ddi/valid.safetensors" = { size = 134023308, sha256 = "e58c36c378cc9821e7d573f45e37aea2d7520f15489ba4c1c002bde6baba7d2c" }
+"heart_negatives/ogbl-ppa/test.safetensors" = { size = 200800360, sha256 = "01f1e6c83aa4c439afc6eeb497603bff3b7f9783695df4ab3c9998631216a8ba" }
+"heart_negatives/ogbl-ppa/valid.safetensors" = { size = 200800360, sha256 = "aee9d631e04effb5f39d3d0a387494f9d756ccf9e5e53af42ac4a4fe83acc921" }
+"heart_negatives/pubmed/test.safetensors" = { size = 4450064, sha256 = "5c4936d45cb77bb9dd1e97bcaafaa9d0efab0892f58506048fb90815a551932b" }
+"heart_negatives/pubmed/valid.safetensors" = { size = 2225200, sha256 = "5ac7f636d4cf12429ac19dfd2c3bae6adc9e0adb6ad113ce772ce80336b31d9a" }
+"planetoid/citeseer/features.safetensors" = { size = 12319977, sha256 = "1ff5b807687d48784b13db90039b7d3b3018e7f5ef71dc9a6b6aa719f81433e9" }
+"planetoid/citeseer/split.safetensors" = { size = 21304, sha256 = "d6915053d14ade4556eecb49e1010879377013c20b0c16c30ea4c562cdea3cb6" }
+"planetoid/cora/features.safetensors" = { size = 3880660, sha256 = "5ee0bdd89f800c36032de4e25720fc27e18d30b29626ac48155e99801587e59d" }
+"planetoid/cora/split.safetensors" = { size = 24640, sha256 = "49897208fa723065120138a13bb0e0b011194596d41c9bb4ffbc4194d2e52ec7" }
+"planetoid/pubmed/features.safetensors" = { size = 39434096, sha256 = "ef0c48d0831e083402ebd05418b6c9fb25d3a98d436f954977b617bf6751f2cb" }
+"planetoid/pubmed/split.safetensors" = { size = 204272, sha256 = "79992d674f954993a1568d20590ce0e9da249de4765a729a081338a9fe515d81" }
+
+[ogb.ogbl-citation2]
+url = "https://snap.stanford.edu/ogb/data/linkproppred/citation-v2.zip"
+size = 2293454318
+sha256 = "f8502b935ea8f0a7bea5eb130991ca337cd26cad7f231cc9f5546fe076f4be53"
+license = "ODC-BY"
+
+[ogb.ogbl-collab]
+url = "https://snap.stanford.edu/ogb/data/linkproppred/collab.zip"
+size = 121625147
+sha256 = "c5563198e041c338f0a78e11322bb2eb2de76b68f0e9ae3e3b6d6af2d8ca64cc"
+license = "ODC-BY"
+
+[ogb.ogbl-ddi]
+url = "https://snap.stanford.edu/ogb/data/linkproppred/ddi.zip"
+size = 46441201
+sha256 = "0d0371d3dbd2d30a6801af245b226c6b25bf0dcebc6f26f162a6057d8d78d5f4"
+license = "CC0-1.0"
+
+[ogb.ogbl-ppa]
+url = "https://snap.stanford.edu/ogb/data/linkproppred/ppassoc.zip"
+size = 404864090
+sha256 = "6d2f751fee541253162ea5e777a8e0b4d95e327bc5cc0cad8536e94be541b6c8"
+license = "CC0-1.0"
+
+# The files tracked under assets/datasets/, keyed by their path there, each with the file its publisher
+# serves at a pinned commit (`vephormer.public_data.dataset_asset`): a checkout holding the tracked copy reads it, and
+# one without it downloads the served file. `compression = "xz"` stores the served bytes
+# xz-compressed, and the size and SHA-256 are always the served bytes'. NOASSERTION is SPDX's word for a
+# repository that states no license.
+# Heterophilous: Platonov et al.'s files, yandex-research/heterophilous-graphs, data/.
+# MPLP: the eight attribute-free graphs MPLP reads, muhanzhang/SEAL, Python/data/.
+# musae_raw: PyG's raw WikipediaNetwork files, DisenLink's copies under data_pre_false/<name>/raw/, since
+# PyG's own host for them no longer resolves.
+
+[assets."heterophilous/chameleon.npz"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/a431395582e929d88271309716bea4fe24ce6318/data/chameleon.npz", size = 177840, sha256 = "4c640bd2877fc4f9f101531e2f977bc16445a54e09a5cb01178df608e552f3fd", license = "MIT" }
+
+[assets."heterophilous/chameleon_filtered.npz"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/a431395582e929d88271309716bea4fe24ce6318/data/chameleon_filtered.npz", size = 58924, sha256 = "bf46f07e1fb5249280447e5fe3100f3e82fc4b93ad1e13ffcfdec924b6ac0bb5", license = "MIT" }
+
+[assets."heterophilous/squirrel.npz"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/a431395582e929d88271309716bea4fe24ce6318/data/squirrel.npz", size = 704277, sha256 = "d436e3b42c0546b105241c0ab0766097074e68e55f67b133eeb9b0162e55cbd9", license = "MIT" }
+
+[assets."heterophilous/squirrel_filtered.npz"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/a431395582e929d88271309716bea4fe24ce6318/data/squirrel_filtered.npz", size = 208215, sha256 = "f06370ffb3116c5de8b7a600005400b2293c025e0ce2f6916d8201a825505ac7", license = "MIT" }
+
+[assets."mplp/Celegans.mat"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/muhanzhang/SEAL/ca1f019a15fb0c21796042165b4e6bee73981dd3/Python/data/Celegans.mat", size = 6263, sha256 = "450bb6f3ca833a65f53ee59103945ef87da70de2c6d262b1a760b9eefce287d6", license = "NOASSERTION" }
+
+[assets."mplp/Ecoli.mat"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/muhanzhang/SEAL/ca1f019a15fb0c21796042165b4e6bee73981dd3/Python/data/Ecoli.mat", size = 35769, sha256 = "6701fdf0a01c01406e98f9874b04d4fbcae5786d71fad009f4501c0b6086df5e", license = "NOASSERTION" }
+
+[assets."mplp/NS.mat"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/muhanzhang/SEAL/ca1f019a15fb0c21796042165b4e6bee73981dd3/Python/data/NS.mat", size = 9379, sha256 = "c69258a674e13115e34ec11343c92f352bcec635baf3fe40f0adf6e8a5037019", license = "NOASSERTION" }
+
+[assets."mplp/PB.mat"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/muhanzhang/SEAL/ca1f019a15fb0c21796042165b4e6bee73981dd3/Python/data/PB.mat", size = 51773, sha256 = "c0eca0a3b5bac0ecd46491c2a1e080ec22e445d28f9975bc776dc07b3d672d88", license = "NOASSERTION" }
+
+[assets."mplp/Power.mat"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/muhanzhang/SEAL/ca1f019a15fb0c21796042165b4e6bee73981dd3/Python/data/Power.mat", size = 31194, sha256 = "87d7b9d5449b6a18fad4fdd662efd33be84c805ea66692f9e2e0791569c5a478", license = "NOASSERTION" }
+
+[assets."mplp/Router.mat"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/muhanzhang/SEAL/ca1f019a15fb0c21796042165b4e6bee73981dd3/Python/data/Router.mat", size = 31434, sha256 = "bae603199c2ddb0f8776acb1962c9c6ed89773da9d41377d6a7f8cc2b1e3a1c1", license = "NOASSERTION" }
+
+[assets."mplp/USAir.mat"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/muhanzhang/SEAL/ca1f019a15fb0c21796042165b4e6bee73981dd3/Python/data/USAir.mat", size = 5213, sha256 = "6b48a37e2bb398234e5383787c30dca087de704366a2b7b05d64cc2f53210e0b", license = "NOASSERTION" }
+
+[assets."mplp/Yeast.mat"]
+compression = "none"
+source = { url = "https://raw.githubusercontent.com/muhanzhang/SEAL/ca1f019a15fb0c21796042165b4e6bee73981dd3/Python/data/Yeast.mat", size = 34354, sha256 = "2d199acffa6cecd9dfd0d13f0c4eaecd34158e83f1a717e5da7e38089692e112", license = "NOASSERTION" }
+
+[assets."musae_raw/chameleon.npz.xz"]
+compression = "xz"
+source = { url = "https://raw.githubusercontent.com/sjz5202/DisenLink/5279a410b10b8a31ece401aca4aa9e302871b9d0/data_pre_false/chameleon/raw/chameleon.npz", size = 2427546, sha256 = "e5ffd7ab31933c42d094f599aff53fd02e534ace78da2a8120e30500dfb05a26", license = "NOASSERTION" }
+
+[assets."musae_raw/squirrel.npz.xz"]
+compression = "xz"
+source = { url = "https://raw.githubusercontent.com/sjz5202/DisenLink/5279a410b10b8a31ece401aca4aa9e302871b9d0/data_pre_false/squirrel/raw/squirrel.npz", size = 9850242, sha256 = "410259c622c35e2f4dc8c20c87f2ff84c18df71ec4302c22ea59573e1020413c", license = "NOASSERTION" }

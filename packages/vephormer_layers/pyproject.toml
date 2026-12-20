@@ -1,0 +1,16 @@
+[project]
+name = "vephormer-layers"
+version = "0.1.0"
+description = "Neural-network building blocks shared across research repositories, and guards against device kernels that are silently wrong"
+requires-python = ">=3.14"
+dependencies = ["jaxtyping"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vephormer_layers"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux'"]
