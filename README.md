@@ -53,7 +53,7 @@ A configuration is a YAML file whose schema is `vephormer.link_prediction.config
 dot-separated `key=value` overrides follow the file.
 `--gpus N` runs one experiment as N data-parallel processes on one host, each taking an equal share of a step's `train.batch_size` rows, so the count changes how a run executes and not what it computes.
 A run writes its resolved configuration, its history and its scores into a directory of its own under
-the configuration's `output_dir`, `results/link_prediction/<dataset>/` for the published ones, with its scores in
+`results/link_prediction/<dataset>/`, or the configuration's `output_dir` where it names one, with its scores in
 `results.json`.
 
 ## Reproduce the paper's results

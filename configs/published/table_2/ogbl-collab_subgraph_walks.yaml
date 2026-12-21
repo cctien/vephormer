@@ -140,7 +140,6 @@
   },
   data: {
     dataset_name: "ogbl-collab",
-    data_dir: "data",
     edge_filter: "year>=2007",
     test_graph: "train+valid",
     heterophilic_protocol: null,
@@ -153,5 +152,4 @@
   eval_settings: ["heart", "benchmark"],
   compile: false,
   matmul_precision: "high",
-  output_dir: "results/link_prediction",
 }
