@@ -12,12 +12,12 @@ Deliberately light on imports -- pydantic plus the torch-free feature schema in
 """
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Any, Final, Literal, assert_never, final, get_args
+from typing import Annotated, Final, Literal, assert_never, final, get_args
 
-from vephormer_workbench.run.cli_common import resolve_config_dict
+from vephormer_workbench.run.cli_common import resolve_config_dict, with_output_dir
 from pydantic import (
     Field,
     ValidationError,
@@ -3453,7 +3453,7 @@ class ExperimentConfig(StrictModel):
     device: str = "cuda:0"
     output_dir: str
     """Where run directories are made; a launch fills it from the checkout's site where a config file names
-    none (`placed`)."""
+    none (`read_config`)."""
     eval_settings: list[EvalSettingName] = Field(default_factory=lambda: ["heart", "benchmark"])
     """Evaluation settings active for the run. Default is heart-first because
     HeaRT-paper numbers are the headline-of-interest in most of our work.
@@ -3797,15 +3797,16 @@ class ExperimentConfig(StrictModel):
         return self
 
 
-def placed(raw: Mapping[str, Any], output_root: str) -> dict[str, Any]:
-    """A config as read from its files, its ``output_dir`` the task's folder under ``output_root`` where they name
-    none, so one file writes wherever the checkout keeps its runs (`site.Site.output_root`)."""
-    return {"output_dir": f"{output_root}/link_prediction", **raw}
+def output_folder(output_root: str) -> str:
+    """This task's folder under the root a checkout keeps its runs in (`site.Site.output_root`)."""
+    return f"{output_root}/link_prediction"
 
 
 def read_config(
     layers: Sequence[Path], overrides: Sequence[str], *, output_root: str
 ) -> ExperimentConfig:
-    """A config from its files and dot-overrides (`vephormer_workbench.run.cli_common.resolve_config_dict`), placed under
-    ``output_root`` where they name no output folder (`placed`)."""
-    return ExperimentConfig(**placed(resolve_config_dict(layers, overrides), output_root))
+    """A config from its files and dot-overrides (`vephormer_workbench.run.cli_common.resolve_config_dict`), its output folder
+    this task's under ``output_root`` where they name none (`vephormer_workbench.run.cli_common.with_output_dir`)."""
+    return ExperimentConfig(
+        **with_output_dir(resolve_config_dict(layers, overrides), output_folder(output_root))
+    )

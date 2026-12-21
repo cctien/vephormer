@@ -24,11 +24,11 @@ from vephormer_workbench.run.run_records import (
     metric_lower_is_better,
     stored_number,
 )
+from vephormer_workbench.run.site import Tracker
 from torch import nn
 
 from vephormer.link_prediction.checkpointing import CheckpointSaver, Snapshot
 from vephormer.link_prediction.config import ExperimentConfig, TrainConfig
-from vephormer.site import Tracker
 
 
 def epoch_position(index: int, evals_per_epoch: int) -> int | float:

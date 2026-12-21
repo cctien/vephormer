@@ -47,6 +47,7 @@ from vephormer_workbench.run.run_records import (
     record_stop,
     write_outcome,
 )
+from vephormer_workbench.run.site import Tracker
 from torch import Tensor, nn
 from torch.utils.data import DataLoader, Sampler, TensorDataset
 from torch_geometric.utils import add_self_loops, negative_sampling, to_undirected
@@ -129,7 +130,7 @@ from vephormer.model import VephormerTransformer
 from vephormer.pair_head import InnerProductPairHead
 from vephormer.probe_factors import plan_sketch_cells
 from vephormer.schema import EdgeLiftTerm
-from vephormer.site import Site, Tracker
+from vephormer.site import Site
 from vephormer.subgraph_cells import plan_local_cells
 from vephormer.subgraph_transformer import (
     HeldQueryRows,

@@ -14,7 +14,7 @@ import os
 import sys
 import threading
 import traceback
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Final, NoReturn
 
@@ -67,6 +67,10 @@ CONCAT_RESOLVER: Final = "concat"
 """The interpolation that joins lists, ``${concat:${defs.base},${defs.walks}}``:
 a merge replaces a list whole, so a list built from two fragments' parts is
 spelled where it is placed."""
+
+OUTPUT_DIR_KEY: Final = "output_dir"
+"""The key naming where a run's directory is made, which a config file may leave to its launch
+(`with_output_dir`)."""
 
 _MAX_EXTENDS_DEPTH: Final = 8
 """Bound on a chain, so a cycle is a message rather than a recursion error."""
@@ -277,6 +281,17 @@ def resolve_config_dict(configs: Sequence[Path], overrides: Sequence[str]) -> di
     if named.get("source_config_stem") is None:
         named["source_config_stem"] = configs[-1].stem
     return named
+
+
+def with_output_dir(raw: Mapping[str, Any], folder: str) -> dict[str, Any]:
+    """A resolved config (`resolve_config_dict`) with ``folder`` as its `OUTPUT_DIR_KEY` where its layers and
+    overrides name none.
+
+    The folder is where the checkout keeps the runs, the launch's to say rather than a config file's, so one file
+    writes into a private checkout's results repository and into a public copy's own folder alike; a record already
+    holds the folder it wrote to, which a reload keeps.
+    """
+    return {OUTPUT_DIR_KEY: folder, **raw}
 
 
 EXIT_GRACE_SEC: Final = 120.0

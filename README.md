@@ -80,6 +80,19 @@ The first takes about ten minutes on an RTX 4090, after HeaRT's archive of 880 M
 The scripts run the Planetoid graphs and the GCN on one GPU, and Vephormer on the OGB graphs on four.
 An entry is the mean over its seeds of the test score at the epoch with the best validation score.
 
+## OGB leaderboard
+
+The ogbl-collab entry is Table 1's configuration over seeds 0 to 9, each on four GPUs:
+
+```sh
+for seed in 0 1 2 3 4 5 6 7 8 9; do
+  uv run train-link --config configs/published/table_1/ogbl-collab.yaml --gpus 4 train.seed=$seed
+done
+```
+
+A seed's Hits@50 is `metrics["best-benchmark"]["benchmark"]["Hits@50_global"]` in its `results.json`, the test score at the checkpoint with the best validation Hits@50, and the entry is their mean and standard deviation.
+The test queries read the training graph with the validation edges added (`data.test_graph: "train+valid"`), which OGB allows on ogbl-collab once the hyperparameters are fixed on validation, whereas the validation queries read the training graph alone.
+
 `python scripts/published/check_heuristic_identities.py` checks the paper's heuristic identities in exact arithmetic on every simple graph of up to five vertices.
 
 ## Citation and licence
