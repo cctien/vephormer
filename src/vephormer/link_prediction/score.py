@@ -108,7 +108,7 @@ from vephormer.link_prediction.train import (
     _test_precompute,
     _valid_precompute,
 )
-from vephormer.site import current_site
+from vephormer.site import Site
 from vephormer.train_common import init_seed
 from vephormer.two_hop import TwoHopPlacement
 
@@ -252,6 +252,7 @@ def settings_owed(run_dir: Path) -> list[EvalSettingName]:
 def score_run(
     run_dir: Path,
     *,
+    site: Site,
     publish: bool,
     feature_cache: FeatureCache | None,
     cluster: Cluster,
@@ -265,7 +266,7 @@ def score_run(
     shard 0 assembles the record, and ``done`` once the record carries the
     pool's numbers, at once on a run already scored.
 
-    ``publish`` and ``feature_cache`` are as `train.run_vephormer` takes
+    ``site``, ``publish`` and ``feature_cache`` are as `train.run_vephormer` takes
     them, required for the same reasons; ``deadline`` is the Unix time this
     process must be gone by; ``shard`` is this call's ``(index, count)`` of
     the concurrent calls sharing the run; ``honour_skip`` ends the call between
@@ -319,6 +320,7 @@ def score_run(
                 config.data.dataset_name,
                 data_dir=config.data.data_dir,
                 edge_year_min=config.data.edge_year_min,
+                artifacts=site.artifacts,
                 heterophilic_protocol=config.data.heterophilic_protocol,
                 heterophilic_split_seed=config.data.heterophilic_split_seed,
                 seed=config.train.seed,
@@ -329,7 +331,9 @@ def score_run(
                 f"{config.data.dataset_name} has no negatives for {settings}; active: {active}."
             )
         heart_valid_neg, heart_test_neg = (
-            load_heart_negatives(config.data.dataset_name, data_dir=config.data.data_dir)
+            load_heart_negatives(
+                config.data.dataset_name, data_dir=config.data.data_dir, artifacts=site.artifacts
+            )
             if "heart" in settings
             else (None, None)
         )
@@ -569,7 +573,7 @@ def score_run(
             )
             if publish:
                 try:
-                    current_site().publish(Path(config.output_dir))
+                    site.publish(Path(config.output_dir))
                 except Exception as error:  # noqa: BLE001 -- the record is on disk; say how to finish
                     logger.warning(f"publishing failed ({error}); the record is on disk.")
         return "done"

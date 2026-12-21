@@ -29,11 +29,11 @@ from vephormer_workbench.run.cli_common import (
 )
 from vephormer_workbench.run.cluster import Cluster, relaunch, world_size_from_env
 
-from vephormer.link_prediction.config import ExperimentConfig
+from vephormer.link_prediction.config import ExperimentConfig, read_config
 from vephormer.link_prediction.feature_cache import FeatureCache, feature_cache_directory
 from vephormer.link_prediction.score import parse_shard, score_run
 from vephormer.link_prediction.train import run_vephormer
-from vephormer.site import current_site
+from vephormer.site import Site, current_site
 from vephormer.two_hop import TwoHopPlacement
 
 app = cyclopts.App(name="train-link", help="Vephormer link prediction training and evaluation")
@@ -190,6 +190,7 @@ def main(
         _run(
             config,
             overrides,
+            site=current_site(),
             publish=publish,
             score_pool=score_pool,
             feature_cache=feature_cache,
@@ -257,6 +258,7 @@ def _run(
     config: Sequence[Path],
     overrides: Sequence[str],
     *,
+    site: Site,
     publish: bool,
     score_pool: bool,
     feature_cache: bool,
@@ -275,9 +277,10 @@ def _run(
         scored = ExperimentConfig(**resolve_config_dict([score / "config.json"], []))
         score_run(
             score,
+            site=site,
             publish=publish,
             feature_cache=_feature_cache(
-                scored, enabled=feature_cache, remote=feature_remote, cluster=cluster
+                scored, enabled=feature_cache, remote=feature_remote, site=site, cluster=cluster
             ),
             cluster=cluster,
             deadline=deadline,
@@ -288,14 +291,19 @@ def _run(
     # A resumed run's config is its own record, read as for any reloaded
     # config.json (`resolve_config_dict`).
     layers = [resume / "config.json"] if resume is not None else list(config)
-    experiment_config = ExperimentConfig(**resolve_config_dict(layers, overrides))
+    experiment_config = read_config(layers, overrides, output_root=site.output_root)
     logger.info(f"Config: {experiment_config.model_dump()}")
     run_vephormer(
         experiment_config,
+        site=site,
         publish=publish,
         score_pool=score_pool,
         feature_cache=_feature_cache(
-            experiment_config, enabled=feature_cache, remote=feature_remote, cluster=cluster
+            experiment_config,
+            enabled=feature_cache,
+            remote=feature_remote,
+            site=site,
+            cluster=cluster,
         ),
         cluster=cluster,
         resume_dir=resume,
@@ -310,11 +318,11 @@ def _run(
     # A backstop, not the main path: the driver publishes per seed, and this
     # picks up a seed whose own push failed.
     if publish and cluster.is_main:
-        current_site().publish(Path(experiment_config.output_dir))
+        site.publish(Path(experiment_config.output_dir))
 
 
 def _feature_cache(
-    config: ExperimentConfig, *, enabled: bool, remote: bool, cluster: Cluster
+    config: ExperimentConfig, *, enabled: bool, remote: bool, site: Site, cluster: Cluster
 ) -> FeatureCache | None:
     """Under the data directory rather than the run directory: a memo of the
     graph and the inventory serves every run. The remote tier is the
@@ -325,7 +333,7 @@ def _feature_cache(
     return FeatureCache(
         directory=feature_cache_directory(config.data.data_dir, config.data.dataset_name),
         namespace=config.data.dataset_name,
-        remote=current_site().feature_tier() if remote and cluster.is_main else None,
+        remote=site.feature_tier() if remote and cluster.is_main else None,
     )
 
 

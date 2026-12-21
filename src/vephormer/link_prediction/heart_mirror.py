@@ -43,7 +43,7 @@ from vephormer.artifacts import (
     verify_file,
 )
 from vephormer.public_data import data_sources, download, public_root
-from vephormer.site import current_site
+from vephormer.site import ArtifactSource
 
 SplitName = Literal["valid", "test"]
 
@@ -287,13 +287,12 @@ def public_artifact(relative_path: str, data_dir: str) -> Path:
         return path
 
 
-def _artifact(relative_path: str, data_dir: str) -> Path:
+def _artifact(relative_path: str, data_dir: str, artifacts: ArtifactSource | None) -> Path:
     """From the site's own store where it keeps one, else built from the public tarball."""
-    source = current_site().artifacts
     return (
         public_artifact(relative_path, data_dir)
-        if source is None
-        else source.file(relative_path, data_dir)
+        if artifacts is None
+        else artifacts.file(relative_path, data_dir)
     )
 
 
@@ -303,17 +302,17 @@ def _artifact(relative_path: str, data_dir: str) -> Path:
 
 
 def load_negatives(
-    dataset_name: str, split: SplitName, data_dir: str
+    dataset_name: str, split: SplitName, data_dir: str, *, artifacts: ArtifactSource | None
 ) -> Int[Tensor, "n_positives n_negatives 2"]:
     """Fetch and reconstruct one split's published hard negatives."""
     from safetensors.torch import load_file
 
-    path = _artifact(negatives_path(dataset_name, split), data_dir)
+    path = _artifact(negatives_path(dataset_name, split), data_dir, artifacts)
     return unpack_negatives(load_file(path))
 
 
 def load_negative_positives(
-    dataset_name: str, split: SplitName, data_dir: str
+    dataset_name: str, split: SplitName, data_dir: str, *, artifacts: ArtifactSource | None
 ) -> Int[Tensor, "n_positives 2"]:
     """The positive edge each negative row was generated for.
 
@@ -323,20 +322,22 @@ def load_negative_positives(
     """
     from safetensors.torch import load_file
 
-    packed = load_file(_artifact(negatives_path(dataset_name, split), data_dir))
+    packed = load_file(_artifact(negatives_path(dataset_name, split), data_dir, artifacts))
     return torch.stack((packed["fixed_source"].long(), packed["fixed_target"].long()), dim=1)
 
 
-def load_planetoid_split(dataset_name: str, data_dir: str) -> dict[str, Int[Tensor, "n_edges 2"]]:
+def load_planetoid_split(
+    dataset_name: str, data_dir: str, *, artifacts: ArtifactSource | None
+) -> dict[str, Int[Tensor, "n_edges 2"]]:
     """Fetch one Planetoid dataset's HeaRT split as int64 edge tensors."""
     from safetensors.torch import load_file
 
-    path = _artifact(planetoid_split_path(dataset_name), data_dir)
+    path = _artifact(planetoid_split_path(dataset_name), data_dir, artifacts)
     return {key: value.long() for key, value in load_file(path).items()}
 
 
 def load_planetoid_features(
-    dataset_name: str, data_dir: str
+    dataset_name: str, data_dir: str, *, artifacts: ArtifactSource | None
 ) -> Float[Tensor, "n_nodes n_features"]:
     """Fetch one Planetoid dataset's node features as float32.
 
@@ -345,7 +346,7 @@ def load_planetoid_features(
     """
     from safetensors.torch import load_file
 
-    path = _artifact(planetoid_features_path(dataset_name), data_dir)
+    path = _artifact(planetoid_features_path(dataset_name), data_dir, artifacts)
     features = load_file(path)["entity_embedding"]
     logger.debug(
         f"{dataset_name}: node features {tuple(features.shape)} stored as {features.dtype}"

@@ -49,6 +49,7 @@ from vephormer.link_prediction.config import (
     HeterophilicProtocolName,
 )
 from vephormer.link_prediction.ogb_mirror import load_ogb
+from vephormer.site import ArtifactSource
 
 PLANETOID_DATASETS = {"cora", "citeseer", "pubmed"}
 OGBL_DATASETS = {"ogbl-collab", "ogbl-ddi", "ogbl-ppa", "ogbl-citation2"}
@@ -439,10 +440,12 @@ def _derive_ppa_subset_indices(
 # ---------------------------------------------------------------------------
 
 
-def load_planetoid(name: str, data_dir: str = "data") -> LinkPredictionData:
+def load_planetoid(
+    name: str, data_dir: str = "data", *, artifacts: ArtifactSource | None
+) -> LinkPredictionData:
     """Load a Planetoid dataset using the exact HeaRT split from Li et al. 2023."""
-    split = heart_mirror.load_planetoid_split(name, data_dir)
-    x = heart_mirror.load_planetoid_features(name, data_dir)
+    split = heart_mirror.load_planetoid_split(name, data_dir, artifacts=artifacts)
+    x = heart_mirror.load_planetoid_features(name, data_dir, artifacts=artifacts)
     num_nodes = x.size(0)
 
     logger.info(
@@ -518,6 +521,7 @@ def load_ogbl(
     data_dir: str = "data",
     *,
     edge_year_min: int | None,
+    artifacts: ArtifactSource | None,
 ) -> LinkPredictionData:
     """Load an OGBL dataset using OGB splits and HeaRT negatives.
 
@@ -534,7 +538,7 @@ def load_ogbl(
       column, and where the cutoff would keep nothing or drop nothing, the
       latter being ``None`` spelled as a filter.
     """
-    pyg_data, split_edge = load_ogb(name, data_dir)
+    pyg_data, split_edge = load_ogb(name, data_dir, artifacts=artifacts)
     num_nodes = pyg_data.num_nodes
 
     # Node features (None for ogbl-ddi)
@@ -581,8 +585,8 @@ def load_ogbl(
     heart_test_pos_indices: Tensor | None = None
     if name == "ogbl-ppa":
         heart_valid_pos_indices, heart_test_pos_indices = _derive_ppa_subset_indices(
-            heart_mirror.load_negative_positives(name, "valid", data_dir),
-            heart_mirror.load_negative_positives(name, "test", data_dir),
+            heart_mirror.load_negative_positives(name, "valid", data_dir, artifacts=artifacts),
+            heart_mirror.load_negative_positives(name, "test", data_dir, artifacts=artifacts),
             valid_pos,
             test_pos,
         )
@@ -1504,6 +1508,7 @@ def load_dataset(
     data_dir: str = "data",
     *,
     edge_year_min: int | None,
+    artifacts: ArtifactSource | None,
     heterophilic_protocol: HeterophilicProtocolName | None = None,
     heterophilic_split_seed: int = PINNED_HETEROPHILIC_SPLIT_SEED,
     seed: int | None = None,
@@ -1518,6 +1523,7 @@ def load_dataset(
     ``heterophilic_split_seed`` is ``config.DataConfig.heterophilic_split_seed``,
     read under ``heart_existing`` alone and refused elsewhere unless it is the
     pinned seed.
+    ``artifacts`` is the site's store of the pinned files, ``None`` for their publishers (`site.Site.artifacts`).
     ``seed`` is the run's ``train.seed``, required under ``disenlink``, whose
     split is drawn under it, and read by no other loader.
     """
@@ -1529,14 +1535,14 @@ def load_dataset(
             f"{heterophilic_protocol!r}; a split seed is read under 'heart_existing' alone."
         )
     if name in OGBL_DATASETS:
-        return load_ogbl(name, data_dir, edge_year_min=edge_year_min)
+        return load_ogbl(name, data_dir, edge_year_min=edge_year_min, artifacts=artifacts)
     if edge_year_min is not None:
         raise ValueError(
             f"edge_year_min={edge_year_min} on {name!r}, which records no year per "
             "training edge; the filter is the OGB loader's."
         )
     if name in PLANETOID_DATASETS:
-        return load_planetoid(name, data_dir)
+        return load_planetoid(name, data_dir, artifacts=artifacts)
     if name in MPLP_DATASETS:
         return load_mplp_mat(name, data_dir)
     if name in HETEROPHILIC_DATASETS:
@@ -1567,10 +1573,12 @@ def load_dataset(
 def load_heart_negatives(
     name: str,
     data_dir: str = "data",
+    *,
+    artifacts: ArtifactSource | None,
 ) -> tuple[Int[Tensor, "n_valid num_neg 2"], Int[Tensor, "n_test num_neg 2"]]:
     """Load the pre-computed HeaRT hard negative samples."""
-    valid_neg = heart_mirror.load_negatives(name, "valid", data_dir)
-    test_neg = heart_mirror.load_negatives(name, "test", data_dir)
+    valid_neg = heart_mirror.load_negatives(name, "valid", data_dir, artifacts=artifacts)
+    test_neg = heart_mirror.load_negatives(name, "test", data_dir, artifacts=artifacts)
     logger.info(
         f"Loaded HeaRT negatives for {name}: valid {tuple(valid_neg.shape)}, "
         f"test {tuple(test_neg.shape)}"

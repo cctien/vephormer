@@ -129,7 +129,7 @@ from vephormer.model import VephormerTransformer
 from vephormer.pair_head import InnerProductPairHead
 from vephormer.probe_factors import plan_sketch_cells
 from vephormer.schema import EdgeLiftTerm
-from vephormer.site import Tracker, current_site
+from vephormer.site import Site, Tracker
 from vephormer.subgraph_cells import plan_local_cells
 from vephormer.subgraph_transformer import (
     HeldQueryRows,
@@ -2952,6 +2952,7 @@ def _train_one_seed(
     test_graph: dict[str, Tensor | None] | None,
     valid_graph: dict[str, Tensor | None] | None,
     cluster: Cluster,
+    site: Site,
     heartbeat: Heartbeat,
     resume: _SeedResume | None,
     deadline: float | None,
@@ -2988,7 +2989,7 @@ def _train_one_seed(
     _log_seed_memory(f"seed {seed} start", device)
 
     tracker = (
-        current_site().open_tracker(
+        site.open_tracker(
             dataset=config.data.dataset_name,
             arm=config.source_config_stem or run_name,
             seed=seed,
@@ -3614,6 +3615,7 @@ def _score_pools(
     heartbeat: Heartbeat,
     record: RunOutcome,
     score_pool: bool,
+    site: Site,
     publish: bool,
     feature_cache: FeatureCache | None,
     cluster: Cluster,
@@ -3677,6 +3679,7 @@ def _score_pools(
     try:
         outcome = score_run(
             output_dir,
+            site=site,
             publish=publish,
             feature_cache=feature_cache,
             cluster=cluster,
@@ -3747,6 +3750,7 @@ def _record_seed(
     timing: dict,
     seed_sec: float,
     publish: bool,
+    site: Site,
     cluster: Cluster,
 ) -> tuple[RunOutcome, ExperimentConfig, dict]:
     """The record of the seed as it ended -- suspended, diverged, or finished,
@@ -3791,7 +3795,7 @@ def _record_seed(
         if cluster.is_main:
             write_outcome(output_dir, record)
             if publish:
-                current_site().publish(output_dir)
+                site.publish(output_dir)
         return record, config, {}
     record = record.with_seed(
         status="finished", epochs=in_epochs(outcome.epochs_run), wall_sec=seed_sec
@@ -3802,13 +3806,14 @@ def _record_seed(
     final_results = _save_results(outcome.run_loggers, active_settings, config, output_dir, timing)
     # As the seed closes: the record is complete at exactly this boundary.
     if publish:
-        current_site().publish(output_dir)
+        site.publish(output_dir)
     return record, config, final_results
 
 
 def run_vephormer(
     config: ExperimentConfig,
     *,
+    site: Site,
     publish: bool,
     score_pool: bool,
     feature_cache: FeatureCache | None,
@@ -3884,7 +3889,12 @@ def run_vephormer(
     log_id: int | None = None
     if cluster.is_main:
         opened = _setup_experiment_dir(
-            config, run_name, resume_dir, closing=close, run_dir_file=run_dir_file
+            config,
+            run_name,
+            resume_dir,
+            results_root=site.results,
+            closing=close,
+            run_dir_file=run_dir_file,
         )
         output_dir, log_id, provenance = opened.path, opened.log_sink, opened.provenance
         record = (str(output_dir), provenance)
@@ -3920,6 +3930,7 @@ def run_vephormer(
                     config.data.dataset_name,
                     data_dir=config.data.data_dir,
                     edge_year_min=config.data.edge_year_min,
+                    artifacts=site.artifacts,
                     heterophilic_protocol=config.data.heterophilic_protocol,
                     heterophilic_split_seed=config.data.heterophilic_split_seed,
                     seed=config.train.seed,
@@ -3930,7 +3941,9 @@ def run_vephormer(
             heart_test_neg: Tensor | None = None
             if "heart" in active_settings:
                 heart_valid_neg, heart_test_neg = load_heart_negatives(
-                    config.data.dataset_name, data_dir=config.data.data_dir
+                    config.data.dataset_name,
+                    data_dir=config.data.data_dir,
+                    artifacts=site.artifacts,
                 )
             fraction = config.data.valid_train_fraction
             data, heart_valid_neg = (
@@ -4189,6 +4202,7 @@ def run_vephormer(
         with history_sink as history_file:
             try:
                 outcome = _train_one_seed(
+                    site=site,
                     seed=seed,
                     config=config,
                     model=model,
@@ -4258,6 +4272,7 @@ def run_vephormer(
             timing=timing,
             seed_sec=seed_sec,
             publish=publish,
+            site=site,
             cluster=cluster,
         )
 
@@ -4272,6 +4287,7 @@ def run_vephormer(
             output_dir,
             heartbeat=timer.heartbeat,
             record=record,
+            site=site,
             score_pool=score_pool,
             publish=publish,
             feature_cache=feature_cache,

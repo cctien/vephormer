@@ -23,10 +23,10 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import final
 
-from vephormer import artifacts
+from vephormer import artifacts as pinned
 from vephormer.data_sources import FileDigest
 from vephormer.public_data import data_sources, download, public_root
-from vephormer.site import current_site
+from vephormer.site import ArtifactSource
 
 
 @final
@@ -52,12 +52,12 @@ def public_archive(name: str):
     """The archive's public source, whose URL must end in the file OGB names."""
     sources = data_sources().ogb
     if name not in sources:
-        raise artifacts.ArtifactError(
+        raise pinned.ArtifactError(
             f"data_sources.toml pins no OGB archive for {name!r}; pinned: {sorted(sources)}"
         )
     archive = sources[name]
     if archive.url.rsplit("/", 1)[-1] != OGB_SOURCES[name].filename:
-        raise artifacts.ArtifactError(f"data_sources.toml's {name} URL does not end in its archive")
+        raise pinned.ArtifactError(f"data_sources.toml's {name} URL does not end in its archive")
     return archive
 
 
@@ -79,7 +79,7 @@ def _metadata(name: str) -> dict[str, str]:
         or metadata["split"] != source.split
         or metadata["url"].rsplit("/", 1)[-1] != source.filename
     ):
-        raise artifacts.ArtifactError(
+        raise pinned.ArtifactError(
             f"installed OGB metadata for {name} disagrees with its source here"
         )
     return metadata
@@ -108,50 +108,50 @@ def archive_members(archive: zipfile.ZipFile, root: str) -> dict[str, zipfile.Zi
     seen = set()
     for info in archive.infolist():
         path = info.filename.rstrip("/")
-        artifacts.safe_relative_path(path)
+        pinned.safe_relative_path(path)
         if path in seen:
-            raise artifacts.ArtifactError(f"duplicate archive member {path!r}")
+            raise pinned.ArtifactError(f"duplicate archive member {path!r}")
         seen.add(path)
         parts = PurePosixPath(path).parts
         mode = info.external_attr >> 16
         if parts[0] != root or stat.S_ISLNK(mode):
-            raise artifacts.ArtifactError(f"unexpected archive member {info.filename!r}")
+            raise pinned.ArtifactError(f"unexpected archive member {info.filename!r}")
         if info.is_dir():
             continue
         if len(parts) < 2 or stat.S_IFMT(mode) not in (0, stat.S_IFREG):
-            raise artifacts.ArtifactError(f"non-regular archive member {info.filename!r}")
+            raise pinned.ArtifactError(f"non-regular archive member {info.filename!r}")
         members[str(PurePosixPath(*parts[1:]))] = info
     return members
 
 
-def inspect_archive(path: Path, name: str) -> artifacts.ArchiveLayout:
+def inspect_archive(path: Path, name: str) -> pinned.ArchiveLayout:
     """Read every member to verify ZIP CRCs and compute the extracted-file inventory."""
     source = OGB_SOURCES[name]
     with zipfile.ZipFile(path) as archive:
         members = archive_members(archive, source.root)
         missing = required_files(name) - members.keys()
         if missing:
-            raise artifacts.ArtifactError(f"{name} archive lacks required files: {sorted(missing)}")
+            raise pinned.ArtifactError(f"{name} archive lacks required files: {sorted(missing)}")
         digests = {}
         for relative, info in members.items():
             with archive.open(info) as stream:
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
             digests[relative] = FileDigest(size=info.file_size, sha256=digest)
-    return artifacts.ArchiveLayout(root=source.root, members=digests)
+    return pinned.ArchiveLayout(root=source.root, members=digests)
 
 
-def extract_archive(path: Path, destination: Path, layout: artifacts.ArchiveLayout) -> None:
+def extract_archive(path: Path, destination: Path, layout: pinned.ArchiveLayout) -> None:
     """Extract the exact inventoried tree; no archive-selected path escapes destination."""
     with zipfile.ZipFile(path) as archive:
         members = archive_members(archive, layout.root)
         if members.keys() != layout.members.keys():
-            raise artifacts.ArtifactError("archive inventory differs from the pinned manifest")
+            raise pinned.ArtifactError("archive inventory differs from the pinned manifest")
         for relative, info in members.items():
             target = destination / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             with archive.open(info) as source, target.open("xb") as output:
                 shutil.copyfileobj(source, output, length=1024 * 1024)
-            artifacts.verify_file(target, layout.members[relative])
+            pinned.verify_file(target, layout.members[relative])
 
 
 def _processing_key() -> str:
@@ -175,7 +175,7 @@ def read_local(name: str, root: Path):
     metadata = _metadata(name) | {"dir_path": str(root)}
     missing = [path for path in required_files(name) if not (root / path).is_file()]
     if missing:
-        raise artifacts.ArtifactError(f"incomplete OGB installation for {name}: {missing}")
+        raise pinned.ArtifactError(f"incomplete OGB installation for {name}: {missing}")
     with _OGB_THREAD_LOCK:
         had_outdated = "outdated" in sys.modules
         original_outdated = sys.modules.get("outdated")
@@ -191,7 +191,7 @@ def read_local(name: str, root: Path):
         @final
         class LocalDataset(PygLinkPropPredDataset):
             def download(self):
-                raise artifacts.ArtifactError(
+                raise pinned.ArtifactError(
                     f"OGB tried to download {name}; its installed tree is incomplete"
                 )
 
@@ -220,37 +220,37 @@ def _public_archive(name: str, data_dir: str):
     if not layout_path.is_file():
         directory.mkdir(parents=True, exist_ok=True)
         layout = inspect_archive(download(archive, destination), name)
-        artifacts.write_json(layout_path, layout)
-    layout = artifacts.ArchiveLayout.model_validate_json(layout_path.read_bytes())
+        pinned.write_json(layout_path, layout)
+    layout = pinned.ArchiveLayout.model_validate_json(layout_path.read_bytes())
     return layout, lambda: download(archive, destination)
 
 
-def load_ogb(name: str, data_dir: str):
+def load_ogb(name: str, data_dir: str, *, artifacts: ArtifactSource | None):
     """Acquire and process one pinned archive, returning its PyG graph and OGB splits."""
-    source, digest = current_site().artifacts, public_archive(name).digest
+    digest = public_archive(name).digest
     layout, acquire = (
         _public_archive(name, data_dir)
-        if source is None
-        else source.archive(archive_path(name), data_dir, digest)
+        if artifacts is None
+        else artifacts.archive(archive_path(name), data_dir, digest)
     )
     if layout.root != OGB_SOURCES[name].root:
-        raise artifacts.ArtifactError(f"{name}'s archive layout has root {layout.root!r}")
+        raise pinned.ArtifactError(f"{name}'s archive layout has root {layout.root!r}")
     if not required_files(name) <= layout.members.keys():
-        raise artifacts.ArtifactError(f"{name}'s archive layout omits required OGB files")
+        raise pinned.ArtifactError(f"{name}'s archive layout omits required OGB files")
 
     parent = Path(data_dir) / "ogb" / "mirror" / name / digest.sha256
     root = parent / _processing_key()
-    with artifacts.exclusive_lock(parent / ".lock"):
+    with pinned.exclusive_lock(parent / ".lock"):
         if root.is_dir():
             try:
                 for path, expected in layout.members.items():
-                    artifacts.verify_file(root / path, expected)
-                artifacts.verify_file(
+                    pinned.verify_file(root / path, expected)
+                pinned.verify_file(
                     root / "processed/geometric_data_processed.pt",
                     FileDigest.model_validate_json((root / "processed-digest.json").read_bytes()),
                 )
                 return read_local(name, root)
-            except artifacts.ArtifactError, FileNotFoundError:
+            except pinned.ArtifactError, FileNotFoundError:
                 shutil.rmtree(root)
 
         path = acquire()
@@ -262,9 +262,9 @@ def load_ogb(name: str, data_dir: str):
             staged.mkdir()
             extract_archive(path, staged, layout)
             graph, splits = read_local(name, staged)
-            artifacts.write_json(
+            pinned.write_json(
                 staged / "processed-digest.json",
-                artifacts.file_digest(staged / "processed/geometric_data_processed.pt"),
+                pinned.file_digest(staged / "processed/geometric_data_processed.pt"),
             )
             staged.rename(root)
         return graph, splits

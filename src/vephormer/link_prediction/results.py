@@ -30,7 +30,6 @@ from vephormer_workbench.run.run_records import (
 from vephormer_workbench.run.run_results import Oracle, Primary, Results, write_results
 
 from vephormer.link_prediction.config import ExperimentConfig
-from vephormer.site import current_site
 
 _MODEL_LABEL: Final = "Vephormer"
 """The model class this pipeline builds, for the run record's header.
@@ -47,6 +46,7 @@ def _setup_experiment_dir(
     run_name: str,
     resume_dir: Path | None,
     *,
+    results_root: Path | None,
     closing: bool,
     run_dir_file: Path | None,
 ) -> RunDirectory:
@@ -61,7 +61,7 @@ def _setup_experiment_dir(
             output_root=Path(config.output_dir),
             dataset=config.data.dataset_name,
             run_name=run_name,
-            results_root=current_site().results,
+            results_root=results_root,
             system_info=read_system_info(),
             seed=config.train.seed,
             run_dir_file=run_dir_file,
@@ -70,7 +70,7 @@ def _setup_experiment_dir(
         else reopen_run_directory(
             resume_dir,
             run_name=run_name,
-            results_root=current_site().results,
+            results_root=results_root,
             closing=closing,
             run_dir_file=run_dir_file,
         )

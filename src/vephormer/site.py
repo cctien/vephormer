@@ -2,7 +2,8 @@
 need not compute or download again.
 
 A run needs none of it. `LocalSite` keeps everything on this disk and reads every input from its publisher, and
-it is the site of a checkout that defines no other. A checkout adds its own as the module `SITE_MODULE`, whose
+it is the site of a checkout that defines no other. A launch reads the site once (`current_site`) and hands it to
+what it runs, so nothing below the entry points reads it. A checkout adds its own as the module `SITE_MODULE`, whose
 ``SITE`` is a `Site`, so the training code names no repository, bucket, tracker or account.
 """
 
@@ -18,10 +19,12 @@ from vephormer_workbench.run.memo import RemoteTier
 from vephormer_workbench.run.run_records import RunProvenance
 
 from vephormer.artifacts import ArchiveLayout
-from vephormer.data_sources import FileDigest
+from vephormer.data_sources import CHECKOUT, FileDigest
 
 SITE_MODULE: Final = "vephormer.home"
 """The module a checkout defines its own site in, found by name, so nothing here imports it."""
+IDENTITY_FILE: Final = "identity.toml"
+"""Where a checkout says whose it is, which only a checkout with a site of its own holds."""
 
 
 @runtime_checkable
@@ -117,9 +120,14 @@ def current_site() -> Site:
     """This checkout's site, read once a process.
 
     Raises:
-        TypeError: The checkout's module defines no `Site`.
+        TypeError: The checkout's module defines no `Site`, or the checkout names its owner and has no module.
     """
     if find_spec(SITE_MODULE) is None:
+        if (CHECKOUT / IDENTITY_FILE).is_file():
+            raise TypeError(
+                f"{CHECKOUT / IDENTITY_FILE} names whose checkout this is, but {SITE_MODULE} is missing, so its runs "
+                "would keep to this disk, unpublished"
+            )
         return LocalSite()
     found = import_module(SITE_MODULE).SITE
     if not isinstance(found, Site):

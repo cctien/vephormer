@@ -12,9 +12,12 @@ Deliberately light on imports -- pydantic plus the torch-free feature schema in
 """
 
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Annotated, Final, Literal, assert_never, final, get_args
+from pathlib import Path
+from typing import Annotated, Any, Final, Literal, assert_never, final, get_args
 
+from vephormer_workbench.run.cli_common import resolve_config_dict
 from pydantic import (
     Field,
     ValidationError,
@@ -67,7 +70,6 @@ from vephormer.schema import (
     check_block_name,
     resolve_trunk,
 )
-from vephormer.site import current_site
 from vephormer.train_common import LRScheduleName
 
 DatasetName = Literal[
@@ -3449,8 +3451,9 @@ class ExperimentConfig(StrictModel):
     data: DataConfig
     """Required, since it carries the dataset."""
     device: str = "cuda:0"
-    output_dir: str = Field(default_factory=lambda: f"{current_site().output_root}/link_prediction")
-    """Where run directories are made, by default under the site's `site.Site.output_root`."""
+    output_dir: str
+    """Where run directories are made; a launch fills it from the checkout's site where a config file names
+    none (`placed`)."""
     eval_settings: list[EvalSettingName] = Field(default_factory=lambda: ["heart", "benchmark"])
     """Evaluation settings active for the run. Default is heart-first because
     HeaRT-paper numbers are the headline-of-interest in most of our work.
@@ -3792,3 +3795,17 @@ class ExperimentConfig(StrictModel):
                 f"not provide; it provides {sorted(available) or 'no attributes'}."
             )
         return self
+
+
+def placed(raw: Mapping[str, Any], output_root: str) -> dict[str, Any]:
+    """A config as read from its files, its ``output_dir`` the task's folder under ``output_root`` where they name
+    none, so one file writes wherever the checkout keeps its runs (`site.Site.output_root`)."""
+    return {"output_dir": f"{output_root}/link_prediction", **raw}
+
+
+def read_config(
+    layers: Sequence[Path], overrides: Sequence[str], *, output_root: str
+) -> ExperimentConfig:
+    """A config from its files and dot-overrides (`vephormer_workbench.run.cli_common.resolve_config_dict`), placed under
+    ``output_root`` where they name no output folder (`placed`)."""
+    return ExperimentConfig(**placed(resolve_config_dict(layers, overrides), output_root))
