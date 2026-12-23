@@ -2,15 +2,21 @@ cff-version: "1.2.0"
 message: "If you use this code, please cite the paper."
 type: "software"
 title: "Vephormer"
-authors: [{ family-names: "Tien", given-names: "Chih-chan" }]
+authors: [{ family-names: "Tien", given-names: "Chih-chan", website: "https://cctien.github.io/" }]
 license: "MIT"
 repository-code: "https://github.com/cctien/vephormer"
 preferred-citation:
   type: "conference-paper"
   title: "Links Are Tokens as Nodes Are: Incidence-Graph Transformers with Editable Walk Encodings for Link Prediction"
   authors:
-    [{ family-names: "Tien", given-names: "Chih-chan" }, { family-names: "Stevens", given-names: "Rick" }]
+    [{ family-names: "Tien", given-names: "Chih-chan", website: "https://cctien.github.io/" }, { family-names: "Stevens", given-names: "Rick", website: "https://cs.uchicago.edu/people/rick-stevens/" }]
   collection-title: "International Conference on Learning Representations"
   conference: { name: "International Conference on Learning Representations" }
   year: 2027
-  url: "https://openreview.net/forum?id=OX2wC9Lvrr"
+  url: "https://arxiv.org/abs/2612.32783"
+  identifiers:
+    [
+      { type: "url", value: "https://arxiv.org/abs/2612.32783", description: "The arXiv version, the most current" },
+      { type: "doi", value: "10.48550/arXiv.2612.32783", description: "The arXiv version" },
+      { type: "url", value: "https://openreview.net/forum?id=OX2wC9Lvrr", description: "ICLR 2027 on OpenReview, with its reviews" },
+    ]

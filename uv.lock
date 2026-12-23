@@ -2474,7 +2474,7 @@ wheels = [
 
 [[package]]
 name = "vephormer"
-version = "1.0.0"
+version = "1.0.2"
 source = { editable = "." }
 default-groups = ["torch-cuda"]
 dependencies = [
