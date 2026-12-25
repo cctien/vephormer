@@ -29,6 +29,8 @@ Its test scores, in percent as in the paper's Table 1, are the mean and the stan
 | ogbl-ppa       | OGB      | Hits@100 | 84.27 ± 0.45 |
 | ogbl-citation2 | OGB      | MRR      | 92.98 ± 0.05 |
 
+Over seeds 0 to 9, which OGB's leaderboard entries report, ogbl-collab scores 70.79 ± 0.52, ogbl-ppa 83.81 ± 1.07, and ogbl-citation2 92.95 ± 0.06.
+
 ## Install
 
 Vephormer runs on Linux, on an NVIDIA GPU with bf16, under Python 3.14, and installs with [uv](https://docs.astral.sh/uv/):
@@ -88,15 +90,25 @@ The first takes about ten minutes on an RTX 4090, after HeaRT's archive of 880 M
 
 The scripts run the Planetoid graphs and the GCN on one GPU, and Vephormer on the OGB graphs on four.
 An entry is the mean over its seeds of the test score at the epoch with the best validation score.
-OGB's leaderboard takes seeds 0 to 9, as its ogbl-collab entry ran:
-
-```sh
-for seed in 0 1 2 3 4 5 6 7 8 9; do
-  uv run train-link --config configs/published/table_1/ogbl-collab.yaml --gpus 4 train.seed=$seed
-done
-```
 
 `python scripts/published/check_heuristic_identities.py` checks the paper's heuristic identities in exact arithmetic on every simple graph of up to five vertices.
+
+### The OGB leaderboard entries
+
+An entry is ten seeds, 0 to 9, of Table 1's configuration, and its two scores are the mean and the unbiased standard deviation over them:
+
+```sh
+scripts/published/ogb_leaderboard.sh ogbl-collab
+python scripts/published/ogb_leaderboard_scores.py results/link_prediction/ogbl-collab/vephormer/*/
+
+scripts/published/ogb_leaderboard.sh ogbl-ppa
+python scripts/published/ogb_leaderboard_scores.py results/link_prediction/ogbl-ppa/vephormer/*/
+
+scripts/published/ogb_leaderboard.sh ogbl-citation2
+python scripts/published/ogb_leaderboard_scores.py results/link_prediction/ogbl-citation2/vephormer/*/
+```
+
+The first command runs the ten seeds one after another, each on four GPUs, and the second prints each seed's scores and the entry's.
 
 ## Citation and licence
 
